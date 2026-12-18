@@ -1,0 +1,23 @@
+# Veille externe de Kiora : si le serveur entier tombe, ce test echoue
+# et GitHub envoie un e-mail au proprietaire du depot.
+name: Veille Kiora
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site et API
+        run: |
+          for essai in 1 2 3; do
+            a=$(curl -s -o /dev/null -m 20 -w "%{http_code}" https://api.k-kiora.com/health || true)
+            w=$(curl -s -o /dev/null -m 20 -w "%{http_code}" https://k-kiora.com/ || true)
+            echo "essai $essai : API $a, site $w"
+            [ "$a" = "200" ] && [ "$w" = "200" ] && exit 0
+            sleep 40
+          done
+          echo "::error::Kiora ne repond plus (API $a, site $w)"
+          exit 1
